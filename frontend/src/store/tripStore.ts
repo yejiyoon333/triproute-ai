@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { usePlaceStore } from "./placeStore";
+import { useItineraryStore } from "./itineraryStore";
 
 
 import type {
@@ -50,8 +51,14 @@ export const useTripStore = create<TripStore>()(
         }));
       },
 
-      deleteTrip: (id) => {
-  usePlaceStore.getState().deleteTripData(id);
+deleteTrip: (id) => {
+  useItineraryStore
+    .getState()
+    .deleteTripItinerary(id);
+
+  usePlaceStore
+    .getState()
+    .deleteTripData(id);
 
   set((state) => ({
     trips: state.trips.filter(

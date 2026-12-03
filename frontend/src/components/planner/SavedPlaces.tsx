@@ -1,4 +1,5 @@
-
+import type { TripDay } from "../../types/trip";
+import AssignDaySelect from "./AssignDaySelect";
 import { useState } from "react";
 
 import {
@@ -37,6 +38,7 @@ import PlaceModal from "./PlaceModal";
 
 interface SavedPlacesProps {
   tripId: string;
+  days: TripDay[];
 }
 
 const categoryIcons = {
@@ -51,6 +53,7 @@ const categoryIcons = {
 
 export default function SavedPlaces({
   tripId,
+  days,
 }: SavedPlacesProps) {
   const [selectedFolder, setSelectedFolder] =
     useState("all");
@@ -523,7 +526,13 @@ export default function SavedPlaces({
                     </select>
 
                   </div>
-
+                      <div className="mt-3 border-t border-slate-100 pt-3">
+  <AssignDaySelect
+    tripId={tripId}
+    placeId={place.id}
+    days={days}
+  />
+</div>
                 </article>
               );
             })}

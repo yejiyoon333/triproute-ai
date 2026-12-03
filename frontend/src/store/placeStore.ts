@@ -1,4 +1,4 @@
-
+import { useItineraryStore } from "./itineraryStore";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -130,13 +130,17 @@ export const usePlaceStore = create<PlaceStore>()(
         }));
       },
 
-      deletePlace: (placeId) => {
-        set((state) => ({
-          places: state.places.filter(
-            (place) => place.id !== placeId
-          ),
-        }));
-      },
+deletePlace: (placeId) => {
+  useItineraryStore
+    .getState()
+    .removePlaceFromItinerary(placeId);
+
+  set((state) => ({
+    places: state.places.filter(
+      (place) => place.id !== placeId
+    ),
+  }));
+},
 
       movePlace: (placeId, folderId) => {
         set((state) => ({
