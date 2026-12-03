@@ -1,6 +1,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { arrayMove } from "@dnd-kit/sortable";
 
 import type {
   ItineraryItem,
@@ -18,6 +19,13 @@ interface ItineraryStore {
   moveItem: (
     itemId: string,
     direction: MoveDirection
+  ) => void;
+
+  reorderItems: (
+    tripId: string,
+    dayNumber: number,
+    activeItemId: string,
+    overItemId: string
   ) => void;
 
   removePlaceFromItinerary: (
@@ -40,6 +48,7 @@ export const useItineraryStore =
       (set) => ({
         items: [],
 
+        // Assign a saved place to a travel day
         assignPlace: (input) => {
           if (
             !Number.isInteger(input.dayNumber) ||
@@ -89,6 +98,7 @@ export const useItineraryStore =
           });
         },
 
+        // Remove an item from the itinerary
         removeItem: (itemId) => {
           set((state) => ({
             items: state.items.filter(
@@ -97,6 +107,7 @@ export const useItineraryStore =
           }));
         },
 
+        // Move an itinerary item up or down
         moveItem: (itemId, direction) => {
           set((state) => {
             const currentItem = state.items.find(
@@ -153,6 +164,64 @@ export const useItineraryStore =
           });
         },
 
+        // Reorder itinerary items using Drag & Drop
+        reorderItems: (
+          tripId,
+          dayNumber,
+          activeItemId,
+          overItemId
+        ) => {
+          set((state) => {
+            const dayItems = state.items.filter(
+              (item) =>
+                item.tripId === tripId &&
+                item.dayNumber === dayNumber
+            );
+
+            const oldIndex = dayItems.findIndex(
+              (item) => item.id === activeItemId
+            );
+
+            const newIndex = dayItems.findIndex(
+              (item) => item.id === overItemId
+            );
+
+            if (
+              oldIndex === -1 ||
+              newIndex === -1 ||
+              oldIndex === newIndex
+            ) {
+              return state;
+            }
+
+            const reorderedItems = arrayMove(
+              dayItems,
+              oldIndex,
+              newIndex
+            );
+
+            let index = 0;
+
+            const updatedItems = state.items.map(
+              (item) => {
+                if (
+                  item.tripId === tripId &&
+                  item.dayNumber === dayNumber
+                ) {
+                  return reorderedItems[index++];
+                }
+
+                return item;
+              }
+            );
+
+            return {
+              items: updatedItems,
+            };
+          });
+        },
+
+        // Remove a deleted saved place from the itinerary
         removePlaceFromItinerary: (placeId) => {
           set((state) => ({
             items: state.items.filter(
@@ -161,6 +230,7 @@ export const useItineraryStore =
           }));
         },
 
+        // Remove all itinerary items belonging to a trip
         deleteTripItinerary: (tripId) => {
           set((state) => ({
             items: state.items.filter(
@@ -169,6 +239,7 @@ export const useItineraryStore =
           }));
         },
 
+        // Clear all itinerary items for a specific day
         clearDay: (tripId, dayNumber) => {
           set((state) => ({
             items: state.items.filter(

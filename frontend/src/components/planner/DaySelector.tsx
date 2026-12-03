@@ -2,8 +2,9 @@
 import type { TripDay } from "../../types/trip";
 
 import { formatShortDate } from "../../utils/date";
-
 import { useItineraryStore } from "../../store/itineraryStore";
+
+import DroppableDay from "./DroppableDay";
 
 interface DaySelectorProps {
   tripId: string;
@@ -23,7 +24,7 @@ export default function DaySelector({
   );
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-3">
+    <div className="flex gap-3 overflow-x-auto p-2">
 
       {days.map((day) => {
         const isSelected =
@@ -36,44 +37,56 @@ export default function DaySelector({
         ).length;
 
         return (
-          <button
+          <div
             key={day.dayNumber}
-            type="button"
-            aria-pressed={isSelected}
-            onClick={() => onSelect(day.dayNumber)}
-            className={`min-w-28 shrink-0 cursor-pointer rounded-2xl border px-5 py-3 text-left transition ${
-              isSelected
-                ? "border-blue-600 bg-blue-600 text-white"
-                : "border-slate-200 bg-white text-slate-700 hover:border-blue-300"
-            }`}
+            className="shrink-0"
           >
-
-            <p className="font-semibold">
-              Day {day.dayNumber}
-            </p>
-
-            <p
-              className={`mt-1 text-xs ${
-                isSelected
-                  ? "text-blue-100"
-                  : "text-slate-400"
-              }`}
+            <DroppableDay
+              tripId={tripId}
+              dayNumber={day.dayNumber}
+              variant="tab"
             >
-              {formatShortDate(day.date)}
-            </p>
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() =>
+                  onSelect(day.dayNumber)
+                }
+                className={`min-w-28 cursor-pointer rounded-2xl border px-5 py-3 text-left transition ${
+                  isSelected
+                    ? "border-blue-600 bg-blue-600 text-white"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-blue-300"
+                }`}
+              >
+                <p className="font-semibold">
+                  Day {day.dayNumber}
+                </p>
 
-            <div
-              className={`mt-3 border-t pt-2 text-xs ${
-                isSelected
-                  ? "border-white/20 text-blue-100"
-                  : "border-slate-100 text-slate-500"
-              }`}
-            >
-              {placeCount}{" "}
-              {placeCount === 1 ? "place" : "places"}
-            </div>
+                <p
+                  className={`mt-1 text-xs ${
+                    isSelected
+                      ? "text-blue-100"
+                      : "text-slate-400"
+                  }`}
+                >
+                  {formatShortDate(day.date)}
+                </p>
 
-          </button>
+                <div
+                  className={`mt-3 border-t pt-2 text-xs ${
+                    isSelected
+                      ? "border-white/20 text-blue-100"
+                      : "border-slate-100 text-slate-500"
+                  }`}
+                >
+                  {placeCount}{" "}
+                  {placeCount === 1
+                    ? "place"
+                    : "places"}
+                </div>
+              </button>
+            </DroppableDay>
+          </div>
         );
       })}
 

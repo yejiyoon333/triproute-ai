@@ -9,6 +9,11 @@ import {
   MapPin,
 } from "lucide-react";
 
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+
 import { useItineraryStore } from "../../store/itineraryStore";
 import { usePlaceStore } from "../../store/placeStore";
 
@@ -21,6 +26,8 @@ import {
 } from "../../utils/date";
 
 import ItineraryPlaceCard from "./ItineraryPlaceCard";
+import SortableItineraryItem from "./SortableItineraryItem";
+import DroppableDay from "./DroppableDay";
 
 interface DailyItineraryProps {
   tripId: string;
@@ -80,14 +87,12 @@ export default function DailyItinerary({
   );
 
   const totalStayMinutes = dayItems.reduce(
-    (total, item) => {
-      const place = placeMap.get(item.placeId);
-
-      return (
-        total +
-        (place?.estimatedStayMinutes ?? 0)
-      );
-    },
+    (total, item) =>
+      total +
+      (
+        placeMap.get(item.placeId)
+          ?.estimatedStayMinutes ?? 0
+      ),
     0
   );
 
@@ -102,162 +107,186 @@ export default function DailyItinerary({
   };
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-6">
+    <DroppableDay
+      tripId={tripId}
+      dayNumber={day.dayNumber}
+      variant="panel"
+    >
+      <section className="rounded-3xl border border-slate-200 bg-white p-6">
 
-      {/* Header */}
+        {/* Header */}
 
-      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4">
 
-        <div>
-          <h2 className="text-xl font-semibold">
-            Day {day.dayNumber} Itinerary
-          </h2>
+          <div>
+            <h2 className="text-xl font-semibold">
+              Day {day.dayNumber} Itinerary
+            </h2>
 
-          <p className="mt-2 text-sm text-slate-500">
-            {formatDayOfWeek(day.date)}
-            {", "}
-            {formatTripDate(day.date)}
-          </p>
-        </div>
+            <p className="mt-2 text-sm text-slate-500">
+              {formatDayOfWeek(day.date)}
+              {", "}
+              {formatTripDate(day.date)}
+            </p>
+          </div>
 
-        {dayItems.length > 0 && (
-          <button
-            type="button"
-            onClick={handleClearDay}
-            aria-label="Clear daily itinerary"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-slate-400 hover:bg-red-50 hover:text-red-500"
-          >
-            <Trash2 className="h-4 w-4" />
-            Clear Day
-          </button>
-        )}
+          {dayItems.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearDay}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-slate-400 hover:bg-red-50 hover:text-red-500"
+            >
+              <Trash2 className="h-4 w-4" />
 
-      </div>
-
-      {/* Daily statistics */}
-
-      <div className="my-6 grid grid-cols-3 gap-2">
-
-        <div className="rounded-xl bg-blue-50 p-3">
-
-          <MapPin className="mb-2 h-4 w-4 text-blue-600" />
-
-          <p className="text-xs text-slate-500">
-            Places
-          </p>
-
-          <p className="mt-1 text-lg font-bold text-blue-600">
-            {dayItems.length}
-          </p>
+              Clear Day
+            </button>
+          )}
 
         </div>
 
-        <div className="rounded-xl bg-orange-50 p-3">
+        {/* Daily statistics */}
 
-          <Clock3 className="mb-2 h-4 w-4 text-orange-600" />
+        <div className="my-6 grid grid-cols-3 gap-2">
 
-          <p className="text-xs text-slate-500">
-            Stay Time
-          </p>
+          <div className="rounded-xl bg-blue-50 p-3">
 
-          <p className="mt-1 text-lg font-bold text-orange-600">
-            {formatDuration(totalStayMinutes)}
-          </p>
+            <MapPin className="mb-2 h-4 w-4 text-blue-600" />
+
+            <p className="text-xs text-slate-500">
+              Places
+            </p>
+
+            <p className="mt-1 text-lg font-bold text-blue-600">
+              {dayItems.length}
+            </p>
+
+          </div>
+
+          <div className="rounded-xl bg-orange-50 p-3">
+
+            <Clock3 className="mb-2 h-4 w-4 text-orange-600" />
+
+            <p className="text-xs text-slate-500">
+              Stay Time
+            </p>
+
+            <p className="mt-1 text-lg font-bold text-orange-600">
+              {formatDuration(totalStayMinutes)}
+            </p>
+
+          </div>
+
+          <div className="rounded-xl bg-emerald-50 p-3">
+
+            <Wallet className="mb-2 h-4 w-4 text-emerald-600" />
+
+            <p className="text-xs text-slate-500">
+              Transport
+            </p>
+
+            <p className="mt-1 text-lg font-bold text-emerald-600">
+              —
+            </p>
+
+          </div>
 
         </div>
 
-        <div className="rounded-xl bg-emerald-50 p-3">
+        {/* Sortable itinerary */}
 
-          <Wallet className="mb-2 h-4 w-4 text-emerald-600" />
+        <SortableContext
+          items={dayItems.map(
+            (item) => `itinerary-${item.id}`
+          )}
+          strategy={verticalListSortingStrategy}
+        >
 
-          <p className="text-xs text-slate-500">
-            Transport
-          </p>
+          {dayItems.length === 0 ? (
 
-          <p className="mt-1 text-lg font-bold text-emerald-600">
-            —
-          </p>
+            <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 px-4 py-14 text-center">
 
-        </div>
+              <CalendarPlus className="mb-4 h-12 w-12 text-slate-300" />
 
-      </div>
+              <h3 className="font-semibold">
+                Drop places here
+              </h3>
 
-      {/* Itinerary list */}
+              <p className="mt-2 text-sm text-slate-500">
+                Drag saved places to Day {day.dayNumber}.
+              </p>
 
-      {dayItems.length === 0 ? (
+            </div>
 
-        <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 px-4 py-12 text-center">
+          ) : (
 
-          <CalendarPlus className="mb-4 h-12 w-12 text-slate-300" />
+            <div>
 
-          <h3 className="font-semibold">
-            No places planned
-          </h3>
+              {dayItems.map((item, index) => {
+                const place = placeMap.get(
+                  item.placeId
+                ) as SavedPlace;
 
-          <p className="mt-2 text-sm text-slate-500">
-            Assign saved places to Day {day.dayNumber}.
-          </p>
+                return (
+                  <SortableItineraryItem
+                    key={item.id}
+                    item={item}
+                    place={place}
+                  >
+                    <ItineraryPlaceCard
+                      place={place}
+                      index={index}
+                      isFirst={index === 0}
+                      isLast={
+                        index === dayItems.length - 1
+                      }
+                      onMoveUp={() =>
+                        moveItem(item.id, "up")
+                      }
+                      onMoveDown={() =>
+                        moveItem(item.id, "down")
+                      }
+                      onRemove={() =>
+                        removeItem(item.id)
+                      }
+                    />
 
-        </div>
+                    {index < dayItems.length - 1 && (
+                      <div className="flex items-center gap-3 px-5 py-4">
 
-      ) : (
+                        <div className="flex flex-col items-center">
 
-        <div>
+                          <div className="h-3 border-l-2 border-dashed border-slate-300" />
 
-          {dayItems.map((item, index) => {
-            const place = placeMap.get(
-              item.placeId
-            ) as SavedPlace;
+                          <ArrowDown className="h-4 w-4 text-slate-400" />
 
-            return (
-              <div key={item.id}>
+                        </div>
 
-                <ItineraryPlaceCard
-                  place={place}
-                  index={index}
-                  isFirst={index === 0}
-                  isLast={index === dayItems.length - 1}
-                  onMoveUp={() =>
-                    moveItem(item.id, "up")
-                  }
-                  onMoveDown={() =>
-                    moveItem(item.id, "down")
-                  }
-                  onRemove={() =>
-                    removeItem(item.id)
-                  }
-                />
+                        <div className="flex items-center gap-2 text-xs text-slate-400">
 
-                {index < dayItems.length - 1 && (
-                  <div className="flex items-center gap-3 px-5 py-4">
+                          <Route className="h-4 w-4" />
 
-                    <div className="flex flex-col items-center">
+                          Travel route not calculated
 
-                      <div className="h-3 border-l-2 border-dashed border-slate-300" />
+                        </div>
 
-                      <ArrowDown className="h-4 w-4 text-slate-400" />
+                      </div>
+                    )}
 
-                    </div>
+                  </SortableItineraryItem>
+                );
+              })}
 
-                    <div className="flex items-center gap-2 text-xs text-slate-400">
-
-                      <Route className="h-4 w-4" />
-
-                      Travel route not calculated
-
-                    </div>
-
-                  </div>
-                )}
-
+              <div className="mt-4 rounded-xl border-2 border-dashed border-slate-200 py-5 text-center text-xs text-slate-400">
+                Drag another place here
               </div>
-            );
-          })}
 
-        </div>
+            </div>
 
-      )}
+          )}
 
-    </section>
+        </SortableContext>
+
+      </section>
+    </DroppableDay>
   );
 }

@@ -32,6 +32,7 @@ import TripSummary from "../components/planner/TripSummary";
 import TransportSettings from "../components/planner/TransportSettings";
 import SavedPlaces from "../components/planner/SavedPlaces";
 import DailyItinerary from "../components/planner/DailyItinerary";
+import PlannerDndProvider from "../components/planner/PlannerDndProvider";
 
 export default function TripDetail() {
   const { tripId } = useParams();
@@ -40,6 +41,8 @@ export default function TripDetail() {
 
   const [selectedDay, setSelectedDay] =
     useState(1);
+
+  // Zustand Stores
 
   const trip = useTripStore((state) =>
     state.trips.find(
@@ -60,6 +63,8 @@ export default function TripDetail() {
       (state) => state.updateTransportPreferences
     );
 
+  // Filter places by trip
+
   const tripPlaces = allPlaces.filter(
     (place) => place.tripId === tripId
   );
@@ -79,6 +84,8 @@ export default function TripDetail() {
       )
       .map((item) => item.placeId)
   ).size;
+
+  // Trip not found
 
   if (!trip) {
     return (
@@ -106,6 +113,8 @@ export default function TripDetail() {
     );
   }
 
+  // Generate daily itinerary
+
   const days = generateTripDays(
     trip.startDate,
     trip.endDate
@@ -115,174 +124,196 @@ export default function TripDetail() {
     (day) => day.dayNumber === selectedDay
   );
 
+  // Transportation preferences
+
   const preferences =
     trip.transportPreferences ??
     DEFAULT_TRANSPORT_PREFERENCES;
 
   return (
-    <main className="mx-auto max-w-[1600px] space-y-8 px-6 py-8">
+    <PlannerDndProvider
+      tripId={trip.id}
+      days={days}
+      onSelectDay={setSelectedDay}
+    >
 
-      {/* Back Button */}
+      <main className="mx-auto max-w-[1600px] space-y-8 px-6 py-8">
 
-      <button
-        type="button"
-        onClick={() => navigate("/")}
-        className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-500 hover:text-blue-600"
-      >
-
-        <ArrowLeft className="h-4 w-4" />
-
-        Back to My Trips
-
-      </button>
-
-      {/* Trip Header */}
-
-      <section className="flex flex-wrap items-center justify-between gap-5">
-
-        <div>
-
-          <h1 className="text-4xl font-bold tracking-tight">
-            {trip.name}
-          </h1>
-
-          <div className="mt-4 flex flex-wrap items-center gap-5 text-sm text-slate-500">
-
-            <div className="flex items-center gap-2">
-
-              <MapPin className="h-4 w-4" />
-
-              {trip.destination}
-
-            </div>
-
-            <div className="flex items-center gap-2">
-
-              <CalendarDays className="h-4 w-4" />
-
-              {formatTripDate(trip.startDate)}
-              {" – "}
-              {formatTripDate(trip.endDate)}
-
-            </div>
-
-          </div>
-
-        </div>
+        {/* Back Button */}
 
         <button
           type="button"
-          disabled
-          className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl bg-slate-200 px-5 py-3 text-sm font-semibold text-slate-400"
+          onClick={() => navigate("/")}
+          className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-500 hover:text-blue-600"
         >
 
-          <Route className="h-5 w-5" />
+          <ArrowLeft className="h-4 w-4" />
 
-          Optimize Route
+          Back to My Trips
 
         </button>
 
-      </section>
+        {/* Trip Header */}
 
-      {/* Trip Summary */}
+        <section className="flex flex-wrap items-center justify-between gap-5">
 
-      <TripSummary
-        totalDays={days.length}
-        savedPlacesCount={savedPlacesCount}
-        plannedPlacesCount={plannedPlacesCount}
-      />
+          <div>
 
-      {/* Day Navigation */}
+            <h1 className="text-4xl font-bold tracking-tight">
+              {trip.name}
+            </h1>
 
-      <section>
+            <div className="mt-4 flex flex-wrap items-center gap-5 text-sm text-slate-500">
 
-        <h2 className="mb-4 text-xl font-bold">
-          Your Itinerary
-        </h2>
+              <div className="flex items-center gap-2">
 
-        <DaySelector
-          tripId={trip.id}
-          days={days}
-          selectedDay={selectedDay}
-          onSelect={setSelectedDay}
-        />
+                <MapPin className="h-4 w-4" />
 
-      </section>
+                {trip.destination}
 
-      {/* Planner Layout */}
+              </div>
 
-      <section className="grid items-start gap-6 xl:grid-cols-[1fr_1.4fr]">
+              <div className="flex items-center gap-2">
 
-        {/* Left Column */}
+                <CalendarDays className="h-4 w-4" />
 
-        <div className="min-w-0 space-y-6">
+                {formatTripDate(trip.startDate)}
+                {" – "}
+                {formatTripDate(trip.endDate)}
 
-          <SavedPlaces
-            tripId={trip.id}
-            days={days}
-          />
-
-          {currentDay && (
-            <DailyItinerary
-              tripId={trip.id}
-              day={currentDay}
-            />
-          )}
-
-        </div>
-
-        {/* Right Column - Map */}
-
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white xl:sticky xl:top-28">
-
-          <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-5">
-
-            <div className="flex items-center gap-3">
-
-              <Map className="h-5 w-5 text-blue-600" />
-
-              <h2 className="font-semibold">
-                Travel Map
-              </h2>
+              </div>
 
             </div>
 
-            <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600">
-              Day {selectedDay}
-            </span>
+          </div>
+
+          {/* Route Optimization Button */}
+
+          <button
+            type="button"
+            disabled
+            className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl bg-slate-200 px-5 py-3 text-sm font-semibold text-slate-400"
+          >
+
+            <Route className="h-5 w-5" />
+
+            Optimize Route
+
+          </button>
+
+        </section>
+
+        {/* Trip Summary */}
+
+        <TripSummary
+          totalDays={days.length}
+          savedPlacesCount={savedPlacesCount}
+          plannedPlacesCount={plannedPlacesCount}
+        />
+
+        {/* Day Navigation */}
+
+        <section>
+
+          <h2 className="mb-4 text-xl font-bold">
+            Your Itinerary
+          </h2>
+
+          <DaySelector
+            tripId={trip.id}
+            days={days}
+            selectedDay={selectedDay}
+            onSelect={setSelectedDay}
+          />
+
+        </section>
+
+        {/* Planner Layout */}
+
+        <section className="grid items-start gap-6 xl:grid-cols-[1fr_1.4fr]">
+
+          {/* Left Column */}
+
+          <div className="min-w-0 space-y-6">
+
+            {/* Saved Places */}
+
+            <SavedPlaces
+              tripId={trip.id}
+              days={days}
+            />
+
+            {/* Daily Itinerary */}
+
+            {currentDay && (
+              <DailyItinerary
+                tripId={trip.id}
+                day={currentDay}
+              />
+            )}
 
           </div>
 
-          <div className="flex min-h-[500px] flex-col items-center justify-center bg-slate-100 p-6 text-center">
+          {/* Right Column - Google Maps */}
 
-            <Map className="mb-5 h-16 w-16 text-slate-300" />
+          <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white xl:sticky xl:top-28">
 
-            <h3 className="text-xl font-semibold text-slate-600">
-              Google Maps
-            </h3>
+            {/* Map Header */}
 
-            <p className="mt-2 text-sm text-slate-400">
-              Map integration coming soon.
-            </p>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-5">
+
+              <div className="flex items-center gap-3">
+
+                <Map className="h-5 w-5 text-blue-600" />
+
+                <h2 className="font-semibold">
+                  Travel Map
+                </h2>
+
+              </div>
+
+              <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600">
+
+                Day {selectedDay}
+
+              </span>
+
+            </div>
+
+            {/* Google Maps Placeholder */}
+
+            <div className="flex min-h-[500px] flex-col items-center justify-center bg-slate-100 p-6 text-center">
+
+              <Map className="mb-5 h-16 w-16 text-slate-300" />
+
+              <h3 className="text-xl font-semibold text-slate-600">
+                Google Maps
+              </h3>
+
+              <p className="mt-2 text-sm text-slate-400">
+                Map integration coming soon.
+              </p>
+
+            </div>
 
           </div>
 
-        </div>
+        </section>
 
-      </section>
+        {/* Transportation Preferences */}
 
-      {/* Transportation Preferences */}
+        <TransportSettings
+          preferences={preferences}
+          onChange={(newPreferences) =>
+            updateTransportPreferences(
+              trip.id,
+              newPreferences
+            )
+          }
+        />
 
-      <TransportSettings
-        preferences={preferences}
-        onChange={(newPreferences) =>
-          updateTransportPreferences(
-            trip.id,
-            newPreferences
-          )
-        }
-      />
+      </main>
 
-    </main>
+    </PlannerDndProvider>
   );
 }

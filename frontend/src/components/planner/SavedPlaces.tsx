@@ -1,5 +1,4 @@
-import type { TripDay } from "../../types/trip";
-import AssignDaySelect from "./AssignDaySelect";
+
 import { useState } from "react";
 
 import {
@@ -29,12 +28,16 @@ import type {
   CreatePlaceInput,
 } from "../../types/place";
 
+import type { TripDay } from "../../types/trip";
+
 import {
   PLACE_CATEGORIES,
 } from "../../types/place";
 
 import FolderModal from "./FolderModal";
 import PlaceModal from "./PlaceModal";
+import AssignDaySelect from "./AssignDaySelect";
+import DraggablePlace from "./DraggablePlace";
 
 interface SavedPlacesProps {
   tripId: string;
@@ -72,6 +75,8 @@ export default function SavedPlaces({
   const [editingPlace, setEditingPlace] =
     useState<SavedPlace | undefined>();
 
+  // Zustand Store
+
   const allFolders = usePlaceStore(
     (state) => state.folders
   );
@@ -108,6 +113,8 @@ export default function SavedPlaces({
     (state) => state.movePlace
   );
 
+  // Filter data by trip
+
   const folders = allFolders.filter(
     (folder) => folder.tripId === tripId
   );
@@ -119,6 +126,8 @@ export default function SavedPlaces({
   const uncategorizedCount = places.filter(
     (place) => place.folderId === null
   ).length;
+
+  // Filter places by folder and search query
 
   const filteredPlaces = places.filter((place) => {
     const matchesFolder =
@@ -138,6 +147,8 @@ export default function SavedPlaces({
 
     return matchesFolder && matchesSearch;
   });
+
+  // Folder management
 
   const openNewFolder = () => {
     setEditingFolder(undefined);
@@ -173,6 +184,8 @@ export default function SavedPlaces({
     }
   };
 
+  // Place management
+
   const openNewPlace = () => {
     setEditingPlace(undefined);
     setShowPlaceModal(true);
@@ -187,7 +200,10 @@ export default function SavedPlaces({
     input: CreatePlaceInput
   ) => {
     if (editingPlace) {
-      const { tripId: inputTripId, ...changes } = input;
+      const {
+        tripId: inputTripId,
+        ...changes
+      } = input;
 
       if (inputTripId !== tripId) return;
 
@@ -206,6 +222,8 @@ export default function SavedPlaces({
       deletePlace(place.id);
     }
   };
+
+  // Folder helper functions
 
   const getFolderName = (
     folderId: string | null
@@ -284,6 +302,8 @@ export default function SavedPlaces({
 
       <div className="mb-6 space-y-2">
 
+        {/* All Places */}
+
         <button
           type="button"
           onClick={() => setSelectedFolder("all")}
@@ -295,10 +315,15 @@ export default function SavedPlaces({
         >
           <Layers className="h-5 w-5" />
 
-          <span className="flex-1">All Places</span>
+          <span className="flex-1">
+            All Places
+          </span>
 
           <span>{places.length}</span>
+
         </button>
+
+        {/* Uncategorized */}
 
         <button
           type="button"
@@ -318,11 +343,15 @@ export default function SavedPlaces({
           </span>
 
           <span>{uncategorizedCount}</span>
+
         </button>
+
+        {/* Custom Folders */}
 
         {folders.map((folder) => {
           const count = places.filter(
-            (place) => place.folderId === folder.id
+            (place) =>
+              place.folderId === folder.id
           ).length;
 
           return (
@@ -341,6 +370,7 @@ export default function SavedPlaces({
                 }
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 py-3 text-left text-sm"
               >
+
                 <Folder className="h-5 w-5 shrink-0 text-amber-500" />
 
                 <span className="flex-1 truncate font-medium">
@@ -348,11 +378,16 @@ export default function SavedPlaces({
                 </span>
 
                 <span>{count}</span>
+
               </button>
+
+              {/* Rename Folder */}
 
               <button
                 type="button"
-                onClick={() => openEditFolder(folder)}
+                onClick={() =>
+                  openEditFolder(folder)
+                }
                 aria-label={`Rename ${folder.name}`}
                 title="Rename folder"
                 className="cursor-pointer rounded-lg p-2 text-slate-400 hover:bg-white hover:text-blue-600"
@@ -360,9 +395,13 @@ export default function SavedPlaces({
                 <Pencil className="h-4 w-4" />
               </button>
 
+              {/* Delete Folder */}
+
               <button
                 type="button"
-                onClick={() => handleFolderDelete(folder)}
+                onClick={() =>
+                  handleFolderDelete(folder)
+                }
                 aria-label={`Delete ${folder.name}`}
                 title="Delete folder"
                 className="mr-1 cursor-pointer rounded-lg p-2 text-slate-400 hover:bg-white hover:text-red-500"
@@ -398,6 +437,8 @@ export default function SavedPlaces({
 
         {filteredPlaces.length === 0 ? (
 
+          /* Empty State */
+
           <div className="rounded-2xl border-2 border-dashed border-slate-200 px-4 py-10 text-center">
 
             <FolderOpen className="mx-auto mb-3 h-10 w-10 text-slate-300" />
@@ -418,11 +459,14 @@ export default function SavedPlaces({
 
         ) : (
 
+          /* Saved Places List */
+
           <div className="max-h-[450px] space-y-3 overflow-y-auto pr-1">
 
             {filteredPlaces.map((place) => {
               const Icon =
-                categoryIcons[place.category] ?? MapPin;
+                categoryIcons[place.category] ??
+                MapPin;
 
               const categoryLabel =
                 PLACE_CATEGORIES.find(
@@ -431,109 +475,142 @@ export default function SavedPlaces({
                 )?.label ?? "Other";
 
               return (
-                <article
+
+                /* Draggable Place Wrapper */
+
+                <DraggablePlace
                   key={place.id}
-                  className="rounded-2xl border border-slate-200 p-4 transition hover:border-blue-200"
+                  place={place}
                 >
 
-                  <div className="flex items-start gap-3">
+                  <article className="rounded-2xl border border-slate-200 p-4 transition hover:border-blue-200">
 
-                    <div className="shrink-0 rounded-xl bg-blue-50 p-3">
-                      <Icon className="h-5 w-5 text-blue-600" />
-                    </div>
+                    {/* Place Information */}
 
-                    <div className="min-w-0 flex-1">
+                    <div className="flex items-start gap-3">
 
-                      <h4 className="break-words text-sm font-semibold">
-                        {place.name}
-                      </h4>
+                      <div className="shrink-0 rounded-xl bg-blue-50 p-3">
 
-                      {place.address && (
-                        <p className="mt-1 break-words text-xs text-slate-500">
-                          {place.address}
-                        </p>
-                      )}
-
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-
-                        <span>{categoryLabel}</span>
-
-                        <span className="flex items-center gap-1">
-                          <Clock3 className="h-3 w-3" />
-                          {place.estimatedStayMinutes} min
-                        </span>
+                        <Icon className="h-5 w-5 text-blue-600" />
 
                       </div>
 
+                      <div className="min-w-0 flex-1">
+
+                        <h4 className="break-words text-sm font-semibold">
+                          {place.name}
+                        </h4>
+
+                        {place.address && (
+                          <p className="mt-1 break-words text-xs text-slate-500">
+                            {place.address}
+                          </p>
+                        )}
+
+                        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+
+                          <span>
+                            {categoryLabel}
+                          </span>
+
+                          <span className="flex items-center gap-1">
+
+                            <Clock3 className="h-3 w-3" />
+
+                            {place.estimatedStayMinutes} min
+
+                          </span>
+
+                        </div>
+
+                      </div>
+
+                      {/* Edit Place */}
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openEditPlace(place)
+                        }
+                        aria-label={`Edit ${place.name}`}
+                        className="cursor-pointer p-1 text-slate-400 hover:text-blue-600"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+
+                      {/* Delete Place */}
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handlePlaceDelete(place)
+                        }
+                        aria-label={`Delete ${place.name}`}
+                        className="cursor-pointer p-1 text-slate-400 hover:text-red-500"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => openEditPlace(place)}
-                      aria-label={`Edit ${place.name}`}
-                      className="cursor-pointer p-1 text-slate-400 hover:text-blue-600"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
+                    {/* Notes */}
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handlePlaceDelete(place)
-                      }
-                      aria-label={`Delete ${place.name}`}
-                      className="cursor-pointer p-1 text-slate-400 hover:text-red-500"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    {place.notes && (
+                      <p className="mt-3 whitespace-pre-wrap break-words text-xs leading-5 text-slate-500">
+                        {place.notes}
+                      </p>
+                    )}
 
-                  </div>
+                    {/* Folder Selection */}
 
-                  {place.notes && (
-                    <p className="mt-3 whitespace-pre-wrap break-words text-xs leading-5 text-slate-500">
-                      {place.notes}
-                    </p>
-                  )}
+                    <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
 
-                  <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
+                      <Folder className="h-4 w-4 shrink-0 text-slate-400" />
 
-                    <Folder className="h-4 w-4 shrink-0 text-slate-400" />
+                      <select
+                        aria-label={`Folder for ${place.name}`}
+                        value={place.folderId ?? ""}
+                        onChange={(e) =>
+                          movePlace(
+                            place.id,
+                            e.target.value || null
+                          )
+                        }
+                        className="min-w-0 flex-1 cursor-pointer rounded-lg bg-slate-50 px-2 py-2 text-xs text-slate-600 outline-none"
+                      >
 
-                    <select
-                      aria-label={`Folder for ${place.name}`}
-                      value={place.folderId ?? ""}
-                      onChange={(e) =>
-                        movePlace(
-                          place.id,
-                          e.target.value || null
-                        )
-                      }
-                      className="min-w-0 flex-1 cursor-pointer rounded-lg bg-slate-50 px-2 py-2 text-xs text-slate-600 outline-none"
-                    >
-                      <option value="">
-                        Uncategorized
-                      </option>
-
-                      {folders.map((folder) => (
-                        <option
-                          key={folder.id}
-                          value={folder.id}
-                        >
-                          {folder.name}
+                        <option value="">
+                          Uncategorized
                         </option>
-                      ))}
 
-                    </select>
+                        {folders.map((folder) => (
+                          <option
+                            key={folder.id}
+                            value={folder.id}
+                          >
+                            {folder.name}
+                          </option>
+                        ))}
 
-                  </div>
-                      <div className="mt-3 border-t border-slate-100 pt-3">
-  <AssignDaySelect
-    tripId={tripId}
-    placeId={place.id}
-    days={days}
-  />
-</div>
-                </article>
+                      </select>
+
+                    </div>
+
+                    {/* Assign Place to Day */}
+
+                    <div className="mt-3 border-t border-slate-100 pt-3">
+
+                      <AssignDaySelect
+                        tripId={tripId}
+                        placeId={place.id}
+                        days={days}
+                      />
+
+                    </div>
+
+                  </article>
+
+                </DraggablePlace>
               );
             })}
 
@@ -542,14 +619,20 @@ export default function SavedPlaces({
         )}
       </div>
 
+      {/* Folder Modal */}
+
       {showFolderModal && (
         <FolderModal
           folder={editingFolder}
           existingFolders={folders}
-          onClose={() => setShowFolderModal(false)}
+          onClose={() =>
+            setShowFolderModal(false)
+          }
           onSave={handleFolderSave}
         />
       )}
+
+      {/* Place Modal */}
 
       {showPlaceModal && (
         <PlaceModal
@@ -557,7 +640,9 @@ export default function SavedPlaces({
           folders={folders}
           place={editingPlace}
           defaultFolderId={defaultFolderId}
-          onClose={() => setShowPlaceModal(false)}
+          onClose={() =>
+            setShowPlaceModal(false)
+          }
           onSave={handlePlaceSave}
         />
       )}
