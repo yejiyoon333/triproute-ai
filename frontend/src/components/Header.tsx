@@ -1,5 +1,10 @@
 
-import { MapPinned, CircleUserRound } from "lucide-react";
+import {
+  MapPinned,
+  CircleUserRound,
+} from "lucide-react";
+
+import { Link } from "react-router-dom";
 
 interface HeaderProps {
   backendStatus: string;
@@ -10,22 +15,36 @@ export default function Header({
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
 
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between px-6">
+
+        <Link
+          to="/"
+          className="flex items-center gap-3"
+        >
+
           <div className="rounded-xl bg-blue-600 p-2.5">
+
             <MapPinned className="h-6 w-6 text-white" />
+
           </div>
 
           <span className="text-xl font-bold tracking-tight">
+
             TripRoute AI
+
           </span>
-        </div>
+
+        </Link>
 
         <nav className="hidden items-center gap-8 md:flex">
-          <span className="font-semibold text-blue-600">
+
+          <Link
+            to="/"
+            className="font-semibold text-blue-600"
+          >
             My Trips
-          </span>
+          </Link>
 
           <span className="text-slate-400">
             Saved Places
@@ -34,11 +53,13 @@ export default function Header({
           <span className="text-slate-400">
             Explore
           </span>
+
         </nav>
 
         <div className="flex items-center gap-5">
 
           <div className="hidden items-center gap-2 text-xs text-slate-500 sm:flex">
+
             <span
               className={`h-2 w-2 rounded-full ${
                 backendStatus === "Connected"
@@ -50,11 +71,15 @@ export default function Header({
             />
 
             {backendStatus}
+
           </div>
 
           <CircleUserRound className="h-8 w-8 text-slate-400" />
+
         </div>
+
       </div>
+
     </header>
   );
 }

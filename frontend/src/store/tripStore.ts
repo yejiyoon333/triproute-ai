@@ -1,12 +1,28 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Trip, CreateTripInput } from "../types/trip";
+
+import type {
+  Trip,
+  CreateTripInput,
+  TransportPreferences,
+} from "../types/trip";
+
+import {
+  DEFAULT_TRANSPORT_PREFERENCES,
+} from "../types/trip";
 
 interface TripStore {
   trips: Trip[];
+
   addTrip: (input: CreateTripInput) => void;
+
   deleteTrip: (id: string) => void;
+
+  updateTransportPreferences: (
+    tripId: string,
+    preferences: Partial<TransportPreferences>
+  ) => void;
 }
 
 export const useTripStore = create<TripStore>()(
@@ -19,6 +35,13 @@ export const useTripStore = create<TripStore>()(
           id: crypto.randomUUID(),
           ...input,
           createdAt: new Date().toISOString(),
+
+          transportPreferences: {
+            ...DEFAULT_TRANSPORT_PREFERENCES,
+            allowedModes: [
+              ...DEFAULT_TRANSPORT_PREFERENCES.allowedModes,
+            ],
+          },
         };
 
         set((state) => ({
@@ -33,7 +56,28 @@ export const useTripStore = create<TripStore>()(
           ),
         }));
       },
+
+      updateTransportPreferences: (
+        tripId,
+        preferences
+      ) => {
+        set((state) => ({
+          trips: state.trips.map((trip) =>
+            trip.id === tripId
+              ? {
+                  ...trip,
+                  transportPreferences: {
+                    ...DEFAULT_TRANSPORT_PREFERENCES,
+                    ...trip.transportPreferences,
+                    ...preferences,
+                  },
+                }
+              : trip
+          ),
+        }));
+      },
     }),
+
     {
       name: "triproute-trips",
     }
