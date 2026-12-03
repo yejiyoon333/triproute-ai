@@ -1,6 +1,7 @@
-
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { usePlaceStore } from "./placeStore";
+
 
 import type {
   Trip,
@@ -50,12 +51,14 @@ export const useTripStore = create<TripStore>()(
       },
 
       deleteTrip: (id) => {
-        set((state) => ({
-          trips: state.trips.filter(
-            (trip) => trip.id !== id
-          ),
-        }));
-      },
+  usePlaceStore.getState().deleteTripData(id);
+
+  set((state) => ({
+    trips: state.trips.filter(
+      (trip) => trip.id !== id
+    ),
+  }));
+},
 
       updateTransportPreferences: (
         tripId,

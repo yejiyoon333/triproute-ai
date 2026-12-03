@@ -8,10 +8,12 @@ import {
 
 interface TripSummaryProps {
   totalDays: number;
+  savedPlacesCount: number;
 }
 
 export default function TripSummary({
   totalDays,
+  savedPlacesCount,
 }: TripSummaryProps) {
   const items = [
     {
@@ -23,7 +25,7 @@ export default function TripSummary({
     {
       icon: MapPin,
       label: "Saved Places",
-      value: "0",
+      value: String(savedPlacesCount),
       color: "bg-violet-50 text-violet-600",
     },
     {
@@ -51,7 +53,6 @@ export default function TripSummary({
             key={item.label}
             className="rounded-2xl border border-slate-200 bg-white p-5"
           >
-
             <div
               className={`mb-4 inline-flex rounded-xl p-2.5 ${item.color}`}
             >
@@ -65,7 +66,6 @@ export default function TripSummary({
             <p className="mt-2 text-2xl font-bold">
               {item.value}
             </p>
-
           </div>
         );
       })}

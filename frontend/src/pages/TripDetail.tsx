@@ -5,11 +5,9 @@ import {
   ArrowLeft,
   MapPin,
   CalendarDays,
-  FolderOpen,
   CalendarPlus,
   Map,
   Route,
-  FolderPlus,
 } from "lucide-react";
 
 import {
@@ -18,6 +16,7 @@ import {
 } from "react-router-dom";
 
 import { useTripStore } from "../store/tripStore";
+import { usePlaceStore } from "../store/placeStore";
 
 import {
   generateTripDays,
@@ -32,6 +31,7 @@ import {
 import DaySelector from "../components/planner/DaySelector";
 import TripSummary from "../components/planner/TripSummary";
 import TransportSettings from "../components/planner/TransportSettings";
+import SavedPlaces from "../components/planner/SavedPlaces";
 
 export default function TripDetail() {
   const { tripId } = useParams();
@@ -44,6 +44,13 @@ export default function TripDetail() {
     state.trips.find(
       (item) => item.id === tripId
     )
+  );
+
+  const savedPlacesCount = usePlaceStore(
+    (state) =>
+      state.places.filter(
+        (place) => place.tripId === tripId
+      ).length
   );
 
   const updateTransportPreferences =
@@ -93,18 +100,16 @@ export default function TripDetail() {
   return (
     <main className="mx-auto max-w-[1600px] space-y-8 px-6 py-8">
 
-      {/* Back button */}
+      {/* Back Button */}
 
       <button
         type="button"
         onClick={() => navigate("/")}
         className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-500 hover:text-blue-600"
       >
-
         <ArrowLeft className="h-4 w-4" />
 
         Back to My Trips
-
       </button>
 
       {/* Trip Header */}
@@ -112,7 +117,6 @@ export default function TripDetail() {
       <section className="flex flex-wrap items-center justify-between gap-5">
 
         <div>
-
           <h1 className="text-4xl font-bold tracking-tight">
             {trip.name}
           </h1>
@@ -120,25 +124,19 @@ export default function TripDetail() {
           <div className="mt-4 flex flex-wrap items-center gap-5 text-sm text-slate-500">
 
             <div className="flex items-center gap-2">
-
               <MapPin className="h-4 w-4" />
-
               {trip.destination}
-
             </div>
 
             <div className="flex items-center gap-2">
-
               <CalendarDays className="h-4 w-4" />
 
               {formatTripDate(trip.startDate)}
               {" – "}
               {formatTripDate(trip.endDate)}
-
             </div>
 
           </div>
-
         </div>
 
         <button
@@ -146,18 +144,19 @@ export default function TripDetail() {
           disabled
           className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl bg-slate-200 px-5 py-3 text-sm font-semibold text-slate-400"
         >
-
           <Route className="h-5 w-5" />
 
           Optimize Route
-
         </button>
 
       </section>
 
       {/* Trip Overview */}
 
-      <TripSummary totalDays={days.length} />
+      <TripSummary
+        totalDays={days.length}
+        savedPlacesCount={savedPlacesCount}
+      />
 
       {/* Day Navigation */}
 
@@ -179,46 +178,11 @@ export default function TripDetail() {
 
       <section className="grid items-start gap-6 xl:grid-cols-[1fr_1.4fr]">
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
 
           {/* Saved Places */}
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-6">
-
-            <div className="flex items-center justify-between">
-
-              <h2 className="text-lg font-semibold">
-                Saved Places
-              </h2>
-
-              <button
-                type="button"
-                disabled
-                aria-label="Create folder"
-                className="cursor-not-allowed rounded-xl bg-slate-100 p-2.5 text-slate-400"
-              >
-
-                <FolderPlus className="h-5 w-5" />
-
-              </button>
-
-            </div>
-
-            <div className="mt-5 flex flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 px-4 py-12 text-center">
-
-              <FolderOpen className="mb-4 h-12 w-12 text-slate-300" />
-
-              <h3 className="font-semibold">
-                No saved places
-              </h3>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Save your favorite places here.
-              </p>
-
-            </div>
-
-          </div>
+          <SavedPlaces tripId={trip.id} />
 
           {/* Daily Itinerary */}
 
@@ -230,11 +194,9 @@ export default function TripDetail() {
 
             {currentDay && (
               <p className="mt-2 text-sm text-slate-500">
-
                 {formatDayOfWeek(currentDay.date)}
                 {", "}
                 {formatTripDate(currentDay.date)}
-
               </p>
             )}
 
