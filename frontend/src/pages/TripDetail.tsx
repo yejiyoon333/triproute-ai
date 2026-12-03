@@ -34,6 +34,8 @@ import SavedPlaces from "../components/planner/SavedPlaces";
 import DailyItinerary from "../components/planner/DailyItinerary";
 import PlannerDndProvider from "../components/planner/PlannerDndProvider";
 
+import TravelMap from "../components/map/TravelMap";
+
 export default function TripDetail() {
   const { tripId } = useParams();
 
@@ -63,7 +65,7 @@ export default function TripDetail() {
       (state) => state.updateTransportPreferences
     );
 
-  // Filter places by trip
+  // Filter trip places
 
   const tripPlaces = allPlaces.filter(
     (place) => place.tripId === tripId
@@ -113,7 +115,7 @@ export default function TripDetail() {
     );
   }
 
-  // Generate daily itinerary
+  // Generate itinerary days
 
   const days = generateTripDays(
     trip.startDate,
@@ -236,14 +238,10 @@ export default function TripDetail() {
 
           <div className="min-w-0 space-y-6">
 
-            {/* Saved Places */}
-
             <SavedPlaces
               tripId={trip.id}
               days={days}
             />
-
-            {/* Daily Itinerary */}
 
             {currentDay && (
               <DailyItinerary
@@ -254,49 +252,13 @@ export default function TripDetail() {
 
           </div>
 
-          {/* Right Column - Google Maps */}
+          {/* OpenStreetMap */}
 
-          <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white xl:sticky xl:top-28">
-
-            {/* Map Header */}
-
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-5">
-
-              <div className="flex items-center gap-3">
-
-                <Map className="h-5 w-5 text-blue-600" />
-
-                <h2 className="font-semibold">
-                  Travel Map
-                </h2>
-
-              </div>
-
-              <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600">
-
-                Day {selectedDay}
-
-              </span>
-
-            </div>
-
-            {/* Google Maps Placeholder */}
-
-            <div className="flex min-h-[500px] flex-col items-center justify-center bg-slate-100 p-6 text-center">
-
-              <Map className="mb-5 h-16 w-16 text-slate-300" />
-
-              <h3 className="text-xl font-semibold text-slate-600">
-                Google Maps
-              </h3>
-
-              <p className="mt-2 text-sm text-slate-400">
-                Map integration coming soon.
-              </p>
-
-            </div>
-
-          </div>
+          <TravelMap
+            tripId={trip.id}
+            destination={trip.destination}
+            selectedDay={selectedDay}
+          />
 
         </section>
 

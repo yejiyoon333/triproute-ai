@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+
 import { MapPin, X } from "lucide-react";
 
 import type {
@@ -62,17 +63,57 @@ export default function PlaceModal({
     String(place?.estimatedStayMinutes ?? 60)
   );
 
+  const [latitude, setLatitude] = useState(
+    place?.latitude?.toString() ?? ""
+  );
+
+  const [longitude, setLongitude] = useState(
+    place?.longitude?.toString() ?? ""
+  );
+
   const minutes = Number(stayMinutes);
+
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+
+  const coordinatesEmpty =
+    latitude.trim() === "" &&
+    longitude.trim() === "";
+
+  const coordinatesValid =
+    latitude.trim() !== "" &&
+    longitude.trim() !== "" &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180;
 
   const isValid =
     name.trim().length > 0 &&
     stayMinutes.trim() !== "" &&
     Number.isInteger(minutes) &&
     minutes >= 0 &&
-    minutes <= 1440;
+    minutes <= 1440 &&
+    (coordinatesEmpty || coordinatesValid);
 
   const inputClass =
     "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+
+  const handleLocationChange = (
+    value: string,
+    field: "name" | "address"
+  ) => {
+    if (field === "name") {
+      setName(value);
+    } else {
+      setAddress(value);
+    }
+
+    setLatitude("");
+    setLongitude("");
+  };
 
   const handleSubmit = (
     event: FormEvent<HTMLFormElement>
@@ -81,31 +122,39 @@ export default function PlaceModal({
 
     if (!isValid) return;
 
+    const nextLatitude =
+      coordinatesEmpty ? undefined : lat;
+
+    const nextLongitude =
+      coordinatesEmpty ? undefined : lng;
+
     const locationChanged =
       place &&
       (
         place.name !== name.trim() ||
         place.address !== address.trim() ||
+        place.latitude !== nextLatitude ||
+        place.longitude !== nextLongitude ||
         (place.googleMapsUrl ?? "") !== mapsUrl.trim()
       );
 
     onSave({
       tripId,
       folderId: folderId || null,
+
       name: name.trim(),
       address: address.trim(),
       category,
+
       notes: notes.trim(),
+
       estimatedStayMinutes: minutes,
-      googleMapsUrl: mapsUrl.trim() || undefined,
 
-      latitude: locationChanged
-        ? undefined
-        : place?.latitude,
+      googleMapsUrl:
+        mapsUrl.trim() || undefined,
 
-      longitude: locationChanged
-        ? undefined
-        : place?.longitude,
+      latitude: nextLatitude,
+      longitude: nextLongitude,
 
       googlePlaceId: locationChanged
         ? undefined
@@ -122,6 +171,7 @@ export default function PlaceModal({
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
+
       <div
         role="dialog"
         aria-modal="true"
@@ -132,9 +182,13 @@ export default function PlaceModal({
           if (event.key === "Escape") onClose();
         }}
       >
+
+        {/* Header */}
+
         <div className="mb-6 flex items-start justify-between">
 
           <div>
+
             <div className="mb-4 inline-flex rounded-xl bg-blue-50 p-3">
               <MapPin className="h-6 w-6 text-blue-600" />
             </div>
@@ -149,6 +203,7 @@ export default function PlaceModal({
             <p className="mt-2 text-sm text-slate-500">
               Save a destination for your upcoming trip.
             </p>
+
           </div>
 
           <button
@@ -166,6 +221,9 @@ export default function PlaceModal({
           onSubmit={handleSubmit}
           className="space-y-5"
         >
+
+          {/* Place Name */}
+
           <label className="block">
 
             <span className="mb-2 block text-sm font-semibold">
@@ -176,12 +234,19 @@ export default function PlaceModal({
               autoFocus
               required
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Tokyo Tower"
+              onChange={(e) =>
+                handleLocationChange(
+                  e.target.value,
+                  "name"
+                )
+              }
+              placeholder="Place name"
               className={inputClass}
             />
 
           </label>
+
+          {/* Address */}
 
           <label className="block">
 
@@ -191,16 +256,24 @@ export default function PlaceModal({
 
             <input
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
+              onChange={(e) =>
+                handleLocationChange(
+                  e.target.value,
+                  "address"
+                )
+              }
               placeholder="Street address or location"
               className={inputClass}
             />
 
           </label>
 
+          {/* Category and Folder */}
+
           <div className="grid gap-4 sm:grid-cols-2">
 
             <label>
+
               <span className="mb-2 block text-sm font-semibold">
                 Category
               </span>
@@ -214,6 +287,7 @@ export default function PlaceModal({
                 }
                 className={inputClass}
               >
+
                 {PLACE_CATEGORIES.map((item) => (
                   <option
                     key={item.value}
@@ -222,10 +296,13 @@ export default function PlaceModal({
                     {item.label}
                   </option>
                 ))}
+
               </select>
+
             </label>
 
             <label>
+
               <span className="mb-2 block text-sm font-semibold">
                 Folder
               </span>
@@ -237,6 +314,7 @@ export default function PlaceModal({
                 }
                 className={inputClass}
               >
+
                 <option value="">
                   Uncategorized
                 </option>
@@ -249,10 +327,14 @@ export default function PlaceModal({
                     {folder.name}
                   </option>
                 ))}
+
               </select>
+
             </label>
 
           </div>
+
+          {/* Google Maps URL */}
 
           <label className="block">
 
@@ -263,12 +345,90 @@ export default function PlaceModal({
             <input
               type="url"
               value={mapsUrl}
-              onChange={(e) => setMapsUrl(e.target.value)}
+              onChange={(e) =>
+                setMapsUrl(e.target.value)
+              }
               placeholder="https://maps.google.com/..."
               className={inputClass}
             />
 
           </label>
+
+          {/* Coordinates */}
+
+          <section className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+
+            <div className="flex items-center gap-2">
+
+              <MapPin className="h-4 w-4 text-blue-600" />
+
+              <h3 className="text-sm font-semibold">
+                Location Coordinates
+              </h3>
+
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+
+              <label>
+
+                <span className="mb-2 block text-xs font-medium">
+                  Latitude
+                </span>
+
+                <input
+                  type="number"
+                  step="any"
+                  min={-90}
+                  max={90}
+                  value={latitude}
+                  onChange={(e) =>
+                    setLatitude(e.target.value)
+                  }
+                  placeholder="Latitude"
+                  className={`${inputClass} bg-white`}
+                />
+
+              </label>
+
+              <label>
+
+                <span className="mb-2 block text-xs font-medium">
+                  Longitude
+                </span>
+
+                <input
+                  type="number"
+                  step="any"
+                  min={-180}
+                  max={180}
+                  value={longitude}
+                  onChange={(e) =>
+                    setLongitude(e.target.value)
+                  }
+                  placeholder="Longitude"
+                  className={`${inputClass} bg-white`}
+                />
+
+              </label>
+
+            </div>
+
+            {!coordinatesEmpty &&
+              !coordinatesValid && (
+                <p className="text-xs text-red-500">
+                  Enter valid latitude and longitude values.
+                </p>
+              )}
+
+            <p className="text-xs leading-5 text-slate-500">
+              Coordinates are optional. Enter both
+              values to display this place on the map.
+            </p>
+
+          </section>
+
+          {/* Estimated Stay */}
 
           <label className="block">
 
@@ -291,6 +451,8 @@ export default function PlaceModal({
 
           </label>
 
+          {/* Notes */}
+
           <label className="block">
 
             <span className="mb-2 block text-sm font-semibold">
@@ -300,12 +462,16 @@ export default function PlaceModal({
             <textarea
               rows={3}
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(e) =>
+                setNotes(e.target.value)
+              }
               placeholder="Things to do, reservations, reminders..."
               className={`${inputClass} resize-none`}
             />
 
           </label>
+
+          {/* Action Buttons */}
 
           <div className="flex gap-3 pt-2">
 
@@ -326,8 +492,11 @@ export default function PlaceModal({
             </button>
 
           </div>
+
         </form>
+
       </div>
+
     </div>
   );
 }
