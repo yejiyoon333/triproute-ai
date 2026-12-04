@@ -2,7 +2,11 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import { MapPin, X } from "lucide-react";
+import {
+  MapPin,
+  X,
+  CheckCircle2,
+} from "lucide-react";
 
 import type {
   SavedPlace,
@@ -11,9 +15,17 @@ import type {
   CreatePlaceInput,
 } from "../../types/place";
 
+import type {
+  GeocodingResult,
+} from "../../types/geocoding";
+
 import {
   PLACE_CATEGORIES,
 } from "../../types/place";
+
+import { useTripStore } from "../../store/tripStore";
+
+import PlaceSearch from "./PlaceSearch";
 
 interface PlaceModalProps {
   tripId: string;
@@ -32,13 +44,18 @@ export default function PlaceModal({
   onClose,
   onSave,
 }: PlaceModalProps) {
-  const [name, setName] = useState(
-    place?.name ?? ""
+  const destination = useTripStore(
+    (state) =>
+      state.trips.find(
+        (trip) => trip.id === tripId
+      )?.destination ?? ""
   );
 
-  const [address, setAddress] = useState(
-    place?.address ?? ""
-  );
+  const [name, setName] =
+    useState(place?.name ?? "");
+
+  const [address, setAddress] =
+    useState(place?.address ?? "");
 
   const [folderId, setFolderId] = useState(
     place
@@ -51,25 +68,31 @@ export default function PlaceModal({
       place?.category ?? "attraction"
     );
 
-  const [notes, setNotes] = useState(
-    place?.notes ?? ""
-  );
+  const [notes, setNotes] =
+    useState(place?.notes ?? "");
 
-  const [mapsUrl, setMapsUrl] = useState(
-    place?.googleMapsUrl ?? ""
-  );
+  const [mapsUrl, setMapsUrl] =
+    useState(place?.googleMapsUrl ?? "");
 
-  const [stayMinutes, setStayMinutes] = useState(
-    String(place?.estimatedStayMinutes ?? 60)
-  );
+  const [stayMinutes, setStayMinutes] =
+    useState(
+      String(place?.estimatedStayMinutes ?? 60)
+    );
 
-  const [latitude, setLatitude] = useState(
-    place?.latitude?.toString() ?? ""
-  );
+  const [latitude, setLatitude] =
+    useState(
+      place?.latitude?.toString() ?? ""
+    );
 
-  const [longitude, setLongitude] = useState(
-    place?.longitude?.toString() ?? ""
-  );
+  const [longitude, setLongitude] =
+    useState(
+      place?.longitude?.toString() ?? ""
+    );
+
+  const [selectedSearchResult, setSelectedSearchResult] =
+    useState<GeocodingResult | null>(null);
+
+  // Input validation
 
   const minutes = Number(stayMinutes);
 
@@ -101,6 +124,32 @@ export default function PlaceModal({
   const inputClass =
     "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
+  // Populate fields from search results
+
+  const handleSearchSelect = (
+    result: GeocodingResult
+  ) => {
+    setName(result.name);
+    setAddress(result.address);
+    setCategory(result.category);
+
+    setLatitude(
+      String(result.latitude)
+    );
+
+    setLongitude(
+      String(result.longitude)
+    );
+
+    setSelectedSearchResult(result);
+
+    setMapsUrl(
+      `https://www.google.com/maps/search/?api=1&query=${result.latitude},${result.longitude}`
+    );
+  };
+
+  // Reset coordinates when location changes
+
   const handleLocationChange = (
     value: string,
     field: "name" | "address"
@@ -111,9 +160,13 @@ export default function PlaceModal({
       setAddress(value);
     }
 
+    setSelectedSearchResult(null);
     setLatitude("");
     setLongitude("");
+    setMapsUrl("");
   };
+
+  // Save place
 
   const handleSubmit = (
     event: FormEvent<HTMLFormElement>
@@ -135,11 +188,13 @@ export default function PlaceModal({
         place.address !== address.trim() ||
         place.latitude !== nextLatitude ||
         place.longitude !== nextLongitude ||
-        (place.googleMapsUrl ?? "") !== mapsUrl.trim()
+        (place.googleMapsUrl ?? "") !==
+          mapsUrl.trim()
       );
 
     onSave({
       tripId,
+
       folderId: folderId || null,
 
       name: name.trim(),
@@ -150,11 +205,11 @@ export default function PlaceModal({
 
       estimatedStayMinutes: minutes,
 
-      googleMapsUrl:
-        mapsUrl.trim() || undefined,
-
       latitude: nextLatitude,
       longitude: nextLongitude,
+
+      googleMapsUrl:
+        mapsUrl.trim() || undefined,
 
       googlePlaceId: locationChanged
         ? undefined
@@ -177,9 +232,13 @@ export default function PlaceModal({
         aria-modal="true"
         aria-labelledby="place-modal-title"
         className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-7 shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
+        onClick={(event) =>
+          event.stopPropagation()
+        }
         onKeyDown={(event) => {
-          if (event.key === "Escape") onClose();
+          if (event.key === "Escape") {
+            onClose();
+          }
         }}
       >
 
@@ -190,18 +249,22 @@ export default function PlaceModal({
           <div>
 
             <div className="mb-4 inline-flex rounded-xl bg-blue-50 p-3">
+
               <MapPin className="h-6 w-6 text-blue-600" />
+
             </div>
 
             <h2
               id="place-modal-title"
               className="text-2xl font-bold"
             >
-              {place ? "Edit Place" : "Add a Place"}
+              {place
+                ? "Edit Place"
+                : "Add a Place"}
             </h2>
 
             <p className="mt-2 text-sm text-slate-500">
-              Save a destination for your upcoming trip.
+              Search or manually add a destination.
             </p>
 
           </div>
@@ -212,8 +275,21 @@ export default function PlaceModal({
             aria-label="Close"
             className="cursor-pointer rounded-lg p-2 text-slate-400 hover:bg-slate-100"
           >
+
             <X className="h-5 w-5" />
+
           </button>
+
+        </div>
+
+        {/* Place Search */}
+
+        <div className="mb-6">
+
+          <PlaceSearch
+            destination={destination}
+            onSelect={handleSearchSelect}
+          />
 
         </div>
 
@@ -231,12 +307,11 @@ export default function PlaceModal({
             </span>
 
             <input
-              autoFocus
               required
               value={name}
-              onChange={(e) =>
+              onChange={(event) =>
                 handleLocationChange(
-                  e.target.value,
+                  event.target.value,
                   "name"
                 )
               }
@@ -256,9 +331,9 @@ export default function PlaceModal({
 
             <input
               value={address}
-              onChange={(e) =>
+              onChange={(event) =>
                 handleLocationChange(
-                  e.target.value,
+                  event.target.value,
                   "address"
                 )
               }
@@ -280,9 +355,9 @@ export default function PlaceModal({
 
               <select
                 value={category}
-                onChange={(e) =>
+                onChange={(event) =>
                   setCategory(
-                    e.target.value as PlaceCategory
+                    event.target.value as PlaceCategory
                   )
                 }
                 className={inputClass}
@@ -309,8 +384,8 @@ export default function PlaceModal({
 
               <select
                 value={folderId}
-                onChange={(e) =>
-                  setFolderId(e.target.value)
+                onChange={(event) =>
+                  setFolderId(event.target.value)
                 }
                 className={inputClass}
               >
@@ -345,8 +420,8 @@ export default function PlaceModal({
             <input
               type="url"
               value={mapsUrl}
-              onChange={(e) =>
-                setMapsUrl(e.target.value)
+              onChange={(event) =>
+                setMapsUrl(event.target.value)
               }
               placeholder="https://maps.google.com/..."
               className={inputClass}
@@ -354,17 +429,27 @@ export default function PlaceModal({
 
           </label>
 
-          {/* Coordinates */}
+          {/* Location Coordinates */}
 
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2">
 
-              <MapPin className="h-4 w-4 text-blue-600" />
+              <div className="flex items-center gap-2">
 
-              <h3 className="text-sm font-semibold">
-                Location Coordinates
-              </h3>
+                <MapPin className="h-4 w-4 text-blue-600" />
+
+                <h3 className="text-sm font-semibold">
+                  Location Coordinates
+                </h3>
+
+              </div>
+
+              {coordinatesValid && (
+
+                <CheckCircle2 className="h-5 w-5 text-green-600" />
+
+              )}
 
             </div>
 
@@ -382,9 +467,13 @@ export default function PlaceModal({
                   min={-90}
                   max={90}
                   value={latitude}
-                  onChange={(e) =>
-                    setLatitude(e.target.value)
-                  }
+                  onChange={(event) => {
+                    setLatitude(
+                      event.target.value
+                    );
+                    setSelectedSearchResult(null);
+                    setMapsUrl("");
+                  }}
                   placeholder="Latitude"
                   className={`${inputClass} bg-white`}
                 />
@@ -403,9 +492,13 @@ export default function PlaceModal({
                   min={-180}
                   max={180}
                   value={longitude}
-                  onChange={(e) =>
-                    setLongitude(e.target.value)
-                  }
+                  onChange={(event) => {
+                    setLongitude(
+                      event.target.value
+                    );
+                    setSelectedSearchResult(null);
+                    setMapsUrl("");
+                  }}
                   placeholder="Longitude"
                   className={`${inputClass} bg-white`}
                 />
@@ -414,17 +507,35 @@ export default function PlaceModal({
 
             </div>
 
+            {selectedSearchResult && coordinatesValid && (
+
+              <div className="flex items-center gap-2 text-xs text-green-600">
+
+                <CheckCircle2 className="h-4 w-4" />
+
+                Coordinates obtained from search.
+
+              </div>
+
+            )}
+
             {!coordinatesEmpty &&
               !coordinatesValid && (
+
                 <p className="text-xs text-red-500">
                   Enter valid latitude and longitude values.
                 </p>
+
               )}
 
-            <p className="text-xs leading-5 text-slate-500">
-              Coordinates are optional. Enter both
-              values to display this place on the map.
-            </p>
+            {coordinatesEmpty && (
+
+              <p className="text-xs leading-5 text-slate-500">
+                Search for a place to automatically
+                populate its coordinates.
+              </p>
+
+            )}
 
           </section>
 
@@ -443,8 +554,8 @@ export default function PlaceModal({
               max={1440}
               step={1}
               value={stayMinutes}
-              onChange={(e) =>
-                setStayMinutes(e.target.value)
+              onChange={(event) =>
+                setStayMinutes(event.target.value)
               }
               className={inputClass}
             />
@@ -462,8 +573,8 @@ export default function PlaceModal({
             <textarea
               rows={3}
               value={notes}
-              onChange={(e) =>
-                setNotes(e.target.value)
+              onChange={(event) =>
+                setNotes(event.target.value)
               }
               placeholder="Things to do, reservations, reminders..."
               className={`${inputClass} resize-none`}
@@ -488,7 +599,9 @@ export default function PlaceModal({
               disabled={!isValid}
               className="flex-1 cursor-pointer rounded-xl bg-blue-600 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
-              {place ? "Save Changes" : "Add Place"}
+              {place
+                ? "Save Changes"
+                : "Add Place"}
             </button>
 
           </div>

@@ -2,34 +2,35 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.routers.places import router as places_router
+
+
 app = FastAPI(
-    title="TripRoute AI",
-    description="AI-powered travel planning and route optimization",
-    version="0.1.0"
+    title="TripRoute AI API",
+    version="1.0.0",
 )
+
 
 app.add_middleware(
     CORSMiddleware,
+
     allow_origins=[
-        "http://localhost:5173"
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
     ],
+
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
 
-@app.get("/")
-def root():
-    return {
-        "message": "Welcome to TripRoute AI",
-        "version": "0.1.0"
-    }
+app.include_router(places_router)
 
 
 @app.get("/api/health")
 def health_check():
     return {
         "status": "healthy",
-        "service": "TripRoute AI Backend"
+        "service": "TripRoute AI Backend",
     }
