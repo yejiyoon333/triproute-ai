@@ -3,10 +3,9 @@ import {
   CalendarPlus,
   Clock3,
   Wallet,
-  Route,
-  ArrowDown,
   Trash2,
   MapPin,
+  Footprints,
 } from "lucide-react";
 
 import {
@@ -14,11 +13,35 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 
-import { useItineraryStore } from "../../store/itineraryStore";
-import { usePlaceStore } from "../../store/placeStore";
+import {
+  useItineraryStore,
+} from "../../store/itineraryStore";
 
-import type { TripDay } from "../../types/trip";
-import type { SavedPlace } from "../../types/place";
+import {
+  usePlaceStore,
+} from "../../store/placeStore";
+
+import {
+  useRouteStore,
+} from "../../store/routeStore";
+
+import type {
+  TripDay,
+} from "../../types/trip";
+
+import type {
+  SavedPlace,
+} from "../../types/place";
+
+import {
+  hasCoordinates,
+} from "../../types/map";
+
+import {
+  createRouteSignature,
+  formatDistance,
+  formatTravelDuration,
+} from "../../types/route";
 
 import {
   formatTripDate,
@@ -29,24 +52,12 @@ import ItineraryPlaceCard from "./ItineraryPlaceCard";
 import SortableItineraryItem from "./SortableItineraryItem";
 import DroppableDay from "./DroppableDay";
 
+import RouteSegment from "./RouteSegment";
+import WalkingRouteButton from "./WalkingRouteButton";
+
 interface DailyItineraryProps {
   tripId: string;
   day: TripDay;
-}
-
-function formatDuration(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const remaining = minutes % 60;
-
-  if (hours === 0) {
-    return `${remaining} min`;
-  }
-
-  if (remaining === 0) {
-    return `${hours}h`;
-  }
-
-  return `${hours}h ${remaining}m`;
 }
 
 export default function DailyItinerary({
@@ -73,10 +84,28 @@ export default function DailyItinerary({
     (state) => state.clearDay
   );
 
+  const clearRoute = useRouteStore(
+    (state) => state.clearRoute
+  );
+
+  const savedRoute = useRouteStore(
+    (state) =>
+      state.routes.find(
+        (route) =>
+          route.tripId === tripId &&
+          route.dayNumber === day.dayNumber
+      )
+  );
+
   const placeMap = new Map(
     allPlaces
-      .filter((place) => place.tripId === tripId)
-      .map((place) => [place.id, place])
+      .filter(
+        (place) => place.tripId === tripId
+      )
+      .map((place) => [
+        place.id,
+        place,
+      ])
   );
 
   const dayItems = allItems.filter(
@@ -86,15 +115,41 @@ export default function DailyItinerary({
       placeMap.has(item.placeId)
   );
 
-  const totalStayMinutes = dayItems.reduce(
-    (total, item) =>
-      total +
-      (
-        placeMap.get(item.placeId)
-          ?.estimatedStayMinutes ?? 0
-      ),
+  const orderedPlaces = dayItems.map(
+    (item) =>
+      placeMap.get(item.placeId) as SavedPlace
+  );
+
+  const routeLocations = orderedPlaces
+    .filter(hasCoordinates)
+    .map((place) => ({
+      id: place.id,
+      latitude: place.latitude,
+      longitude: place.longitude,
+    }));
+
+  const routeSignature =
+    createRouteSignature(routeLocations);
+
+  const validRoute =
+    savedRoute &&
+    routeLocations.length === orderedPlaces.length &&
+    savedRoute.signature === routeSignature
+      ? savedRoute.data
+      : undefined;
+
+  const totalStayMinutes = orderedPlaces.reduce(
+    (total, place) =>
+      total + place.estimatedStayMinutes,
     0
   );
+
+  const totalTravelSeconds =
+    validRoute?.totalDurationSeconds ?? 0;
+
+  const totalEstimatedSeconds =
+    totalStayMinutes * 60 +
+    totalTravelSeconds;
 
   const handleClearDay = () => {
     if (
@@ -103,6 +158,7 @@ export default function DailyItinerary({
       )
     ) {
       clearDay(tripId, day.dayNumber);
+      clearRoute(tripId, day.dayNumber);
     }
   };
 
@@ -112,6 +168,7 @@ export default function DailyItinerary({
       dayNumber={day.dayNumber}
       variant="panel"
     >
+
       <section className="rounded-3xl border border-slate-200 bg-white p-6">
 
         {/* Header */}
@@ -119,6 +176,7 @@ export default function DailyItinerary({
         <div className="flex items-start justify-between gap-4">
 
           <div>
+
             <h2 className="text-xl font-semibold">
               Day {day.dayNumber} Itinerary
             </h2>
@@ -128,6 +186,7 @@ export default function DailyItinerary({
               {", "}
               {formatTripDate(day.date)}
             </p>
+
           </div>
 
           {dayItems.length > 0 && (
@@ -144,9 +203,9 @@ export default function DailyItinerary({
 
         </div>
 
-        {/* Daily statistics */}
+        {/* Daily Statistics */}
 
-        <div className="my-6 grid grid-cols-3 gap-2">
+        <div className="my-6 grid grid-cols-2 gap-3">
 
           <div className="rounded-xl bg-blue-50 p-3">
 
@@ -171,8 +230,36 @@ export default function DailyItinerary({
             </p>
 
             <p className="mt-1 text-lg font-bold text-orange-600">
-              {formatDuration(totalStayMinutes)}
+              {formatTravelDuration(
+                totalStayMinutes * 60
+              )}
             </p>
+
+          </div>
+
+          <div className="rounded-xl bg-violet-50 p-3">
+
+            <Footprints className="mb-2 h-4 w-4 text-violet-600" />
+
+            <p className="text-xs text-slate-500">
+              Walking Time
+            </p>
+
+            <p className="mt-1 text-lg font-bold text-violet-600">
+              {validRoute
+                ? formatTravelDuration(
+                    validRoute.totalDurationSeconds
+                  )
+                : "—"}
+            </p>
+
+            {validRoute && (
+              <p className="mt-1 text-xs text-slate-500">
+                {formatDistance(
+                  validRoute.totalDistanceMeters
+                )}
+              </p>
+            )}
 
           </div>
 
@@ -181,18 +268,37 @@ export default function DailyItinerary({
             <Wallet className="mb-2 h-4 w-4 text-emerald-600" />
 
             <p className="text-xs text-slate-500">
-              Transport
+              Walking Cost
             </p>
 
             <p className="mt-1 text-lg font-bold text-emerald-600">
-              —
+              {validRoute ? "Free" : "—"}
             </p>
 
           </div>
 
         </div>
 
-        {/* Sortable itinerary */}
+        {/* Route Calculation */}
+
+        <div className="mb-6">
+
+          <WalkingRouteButton
+            key={`${tripId}-${day.dayNumber}-${routeSignature}`}
+            tripId={tripId}
+            dayNumber={day.dayNumber}
+            places={orderedPlaces}
+          />
+
+          {savedRoute && !validRoute && (
+            <p className="mt-2 text-xs text-amber-600">
+              Itinerary changed. Calculate routes again.
+            </p>
+          )}
+
+        </div>
+
+        {/* Sortable Itinerary */}
 
         <SortableContext
           items={dayItems.map(
@@ -226,12 +332,23 @@ export default function DailyItinerary({
                   item.placeId
                 ) as SavedPlace;
 
+                const nextItem =
+                  dayItems[index + 1];
+
+                const segment =
+                  validRoute?.segments.find(
+                    (segment) =>
+                      segment.fromPlaceId === item.placeId &&
+                      segment.toPlaceId === nextItem?.placeId
+                  );
+
                 return (
                   <SortableItineraryItem
                     key={item.id}
                     item={item}
                     place={place}
                   >
+
                     <ItineraryPlaceCard
                       place={place}
                       index={index}
@@ -250,26 +367,10 @@ export default function DailyItinerary({
                       }
                     />
 
-                    {index < dayItems.length - 1 && (
-                      <div className="flex items-center gap-3 px-5 py-4">
-
-                        <div className="flex flex-col items-center">
-
-                          <div className="h-3 border-l-2 border-dashed border-slate-300" />
-
-                          <ArrowDown className="h-4 w-4 text-slate-400" />
-
-                        </div>
-
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
-
-                          <Route className="h-4 w-4" />
-
-                          Travel route not calculated
-
-                        </div>
-
-                      </div>
+                    {nextItem && (
+                      <RouteSegment
+                        segment={segment}
+                      />
                     )}
 
                   </SortableItineraryItem>
@@ -286,7 +387,66 @@ export default function DailyItinerary({
 
         </SortableContext>
 
+        {/* Total Time */}
+
+        {dayItems.length > 0 && (
+          <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+
+            <div className="flex items-center justify-between gap-3">
+
+              <span className="text-xs text-slate-500">
+                Total Stay Time
+              </span>
+
+              <span className="text-sm font-semibold">
+                {formatTravelDuration(
+                  totalStayMinutes * 60
+                )}
+              </span>
+
+            </div>
+
+            <div className="mt-3 flex items-center justify-between gap-3">
+
+              <span className="text-xs text-slate-500">
+                Total Walking Time
+              </span>
+
+              <span className="text-sm font-semibold">
+                {validRoute
+                  ? formatTravelDuration(
+                      totalTravelSeconds
+                    )
+                  : "—"}
+              </span>
+
+            </div>
+
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
+
+              <span className="text-sm font-semibold">
+                Total Estimated Time
+              </span>
+
+              <span className="text-xl font-bold text-blue-600">
+                {validRoute
+                  ? formatTravelDuration(
+                      totalEstimatedSeconds
+                    )
+                  : dayItems.length === 1
+                    ? formatTravelDuration(
+                        totalStayMinutes * 60
+                      )
+                    : "—"}
+              </span>
+
+            </div>
+
+          </div>
+        )}
+
       </section>
+
     </DroppableDay>
   );
 }

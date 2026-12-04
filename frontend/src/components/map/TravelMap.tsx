@@ -1,5 +1,5 @@
-
 import { useMemo, useState } from "react";
+import WalkingRouteLayer from "./WalkingRouteLayer";
 
 import {
   MapContainer,
@@ -327,6 +327,10 @@ export default function TravelMap({
             places={mapPlaces}
             resetKey={resetKey}
           />
+          <WalkingRouteLayer
+  tripId={tripId}
+  dayNumber={selectedDay}
+/>
 
           {showConnections &&
             connectionPositions.length > 0 && (
